@@ -34,6 +34,7 @@ enum FilePartKind
 public class DFUFilePartWrapper
 {
     private Integer              partIndex;
+    private Long recordCount;
     private DFUFileCopyWrapper[] wrappedDFUFileCopies;
     private boolean				 topLevelKey = false;
 
@@ -58,6 +59,7 @@ public class DFUFilePartWrapper
     public DFUFilePartWrapper(DFUFilePart dfuFilePart, Hashtable<Integer, String> availableLocations)
     {
         partIndex = dfuFilePart.getPartIndex();
+        recordCount = dfuFilePart.getRecordCount();
         topLevelKey = dfuFilePart.getTopLevelKey();
         DFUFileCopy[] dfufilecopies = dfuFilePart.getCopies().getDFUFileCopy();
         wrappedDFUFileCopies = new DFUFileCopyWrapper[dfufilecopies.length];
@@ -87,6 +89,18 @@ public class DFUFilePartWrapper
     {
 
         return partIndex;
+    }
+
+    /**
+     * Gets the record count.
+     *
+     * @return the record count
+     * @throws java.lang.Exception
+     *             the exception
+     */
+    public Long getRecordCount() throws Exception
+    {
+        return recordCount;
     }
 
     /**
