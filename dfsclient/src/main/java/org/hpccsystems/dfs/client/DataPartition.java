@@ -33,6 +33,12 @@ import org.hpccsystems.ws.client.wrappers.wsdfu.DFUFileTypeWrapper;
 public class DataPartition implements Serializable
 {
     public static final long serialVersionUID = 1L;
+
+    /**
+     * Record count value used when the file part's record count is not known, e.g. when the target HPCC
+     * cluster is older than 10.6 and does not report per-part record counts.
+     */
+    public static final long RECORD_COUNT_UNKNOWN = DFUFilePartWrapper.RECORD_COUNT_UNKNOWN;
     private String[]         copyLocations;
     private String[]         copyPaths;
     private int              this_part;
@@ -230,7 +236,7 @@ public class DataPartition implements Serializable
     private DataPartition(String[] copylocations, String[] copyPaths, int this_part, int num_parts, int clearport, boolean sslport, FileFilter filter,
                           String fileAccessBlob, FileType fileType, String fileName)
     {
-        this(copylocations, copyPaths, this_part, num_parts, clearport, sslport, filter, fileAccessBlob, fileType, fileName, 0);
+        this(copylocations, copyPaths, this_part, num_parts, clearport, sslport, filter, fileAccessBlob, fileType, fileName, RECORD_COUNT_UNKNOWN);
     }
 
     /**
@@ -256,6 +262,9 @@ public class DataPartition implements Serializable
      *            the file type
      * @param fileName
      *            the file name
+     * @param recordCount
+     *            number of records in this file part, or {@link #RECORD_COUNT_UNKNOWN} if not reported
+     *            (record counts are only available from HPCC 10.6+)
      */
     private DataPartition(String[] copylocations, String[] copyPaths, int this_part, int num_parts, int clearport, boolean sslport, FileFilter filter,
                           String fileAccessBlob, FileType fileType, String fileName, long recordCount)
@@ -320,8 +329,8 @@ public class DataPartition implements Serializable
 
     /**
      * Get file part record count.
-     * 
-     * @return record count
+     *
+     * @return record count, or {@link #RECORD_COUNT_UNKNOWN} (-1) if the target HPCC cluster (pre 10.6) did not report it
      */
     public long getRecordCount()
     {

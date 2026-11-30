@@ -51,7 +51,6 @@ import org.hpccsystems.ws.client.wrappers.wsdfu.DFUFilePartWrapper;
 import org.hpccsystems.ws.client.wrappers.wsdfu.DFUFileTypeWrapper;
 import org.junit.After;
 import org.junit.Assert;
-import org.junit.Assume;
 import org.junit.FixMethodOrder;
 import org.junit.Ignore;
 import org.junit.Test;
@@ -683,22 +682,32 @@ public class DFSReadWriteTest extends BaseRemoteTest
     public void dataPartitionRecordCountTest() throws Exception
     {
         Version remoteVersion = wsclient.getWsDFUClient().getTargetHPCCBuildVersion();
-        Assume.assumeTrue("DataPartition record count requires HPCC 10.6+, found " + remoteVersion,
-                remoteVersion.isEqualOrNewerThan(new Version(10, 6, 0)));
 
         HPCCFile file = new HPCCFile(datasets[0], connString, hpccUser, hpccPass);
         DataPartition[] fileParts = file.getFileParts();
         assertNotNull("File parts were null", fileParts);
         assertTrue("Expected at least one file part", fileParts.length > 0);
 
-        long total = 0;
-        for (DataPartition part : fileParts)
+        if (remoteVersion.isEqualOrNewerThan(new Version(10, 6, 0)))
         {
-            total += part.getRecordCount();
+            long total = 0;
+            for (DataPartition part : fileParts)
+            {
+                total += part.getRecordCount();
+            }
+            assertTrue("Expected non-zero total record count across partitions, got " + total, total > 0);
+            assertEquals("Partition record counts should sum to file record count", expectedCounts[0], total);
         }
-        assertTrue("Expected non-zero total record count across partitions, got " + total, total > 0);
-        assertEquals("Partition record counts should sum to file record count", expectedCounts[0], total);
+        else
+        {
+            for (DataPartition part : fileParts)
+            {
+                assertEquals("Expected unknown record count for HPCC version " + remoteVersion,
+                        DataPartition.RECORD_COUNT_UNKNOWN, part.getRecordCount());
+            }
+        }
     }
+
 
     private static final String       ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
     private static final SecureRandom RANDOM   = new SecureRandom();
