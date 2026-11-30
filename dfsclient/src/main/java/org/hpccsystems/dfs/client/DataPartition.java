@@ -33,11 +33,18 @@ import org.hpccsystems.ws.client.wrappers.wsdfu.DFUFileTypeWrapper;
 public class DataPartition implements Serializable
 {
     public static final long serialVersionUID = 1L;
+
+    /**
+     * Record count value used when the file part's record count is not known, e.g. when the target HPCC
+     * cluster is older than 10.6 and does not report per-part record counts.
+     */
+    public static final long RECORD_COUNT_UNKNOWN = DFUFilePartWrapper.RECORD_COUNT_UNKNOWN;
     private String[]         copyLocations;
     private String[]         copyPaths;
     private int              this_part;
     private int              num_parts;
     private int              rowservicePort;
+    private long             recordCount;
     private boolean          useSSL;
     private FileFilter       fileFilter;
     private String           fileAccessBlob;
@@ -201,6 +208,7 @@ public class DataPartition implements Serializable
             String fileAccessBlob, FileType fileType) {
         this(copylocations,copyPaths,this_part,num_parts,clearport,sslport,filter,fileAccessBlob,fileType,null);
     }
+
     /**
      * Construct the data part, used by makeParts.
      *
@@ -228,12 +236,46 @@ public class DataPartition implements Serializable
     private DataPartition(String[] copylocations, String[] copyPaths, int this_part, int num_parts, int clearport, boolean sslport, FileFilter filter,
                           String fileAccessBlob, FileType fileType, String fileName)
     {
+        this(copylocations, copyPaths, this_part, num_parts, clearport, sslport, filter, fileAccessBlob, fileType, fileName, RECORD_COUNT_UNKNOWN);
+    }
+
+    /**
+     * Construct the data part, used by makeParts.
+     *
+     * @param copylocations
+     *            locations of all copies of this file part
+     * @param copyPaths
+     *            the copy paths
+     * @param this_part
+     *            part number
+     * @param num_parts
+     *            number of parts
+     * @param clearport
+     *            port number of clear communications
+     * @param sslport
+     *            port number of ssl communications
+     * @param filter
+     *            the file filter object
+     * @param fileAccessBlob
+     *            file access token
+     * @param fileType
+     *            the file type
+     * @param fileName
+     *            the file name
+     * @param recordCount
+     *            number of records in this file part, or {@link #RECORD_COUNT_UNKNOWN} if not reported
+     *            (record counts are only available from HPCC 10.6+)
+     */
+    private DataPartition(String[] copylocations, String[] copyPaths, int this_part, int num_parts, int clearport, boolean sslport, FileFilter filter,
+                          String fileAccessBlob, FileType fileType, String fileName, long recordCount)
+    {
         this.this_part = this_part;
         this.num_parts = num_parts;
+        this.recordCount = recordCount;
         this.rowservicePort = clearport;
         this.useSSL = sslport;
         this.fileFilter = filter;
-        this.fileName=fileName;
+        this.fileName = fileName;
         if (this.fileFilter == null)
         {
             this.fileFilter = new FileFilter();
@@ -283,6 +325,16 @@ public class DataPartition implements Serializable
     public String[] getCopyLocations()
     {
         return this.copyLocations;
+    }
+
+    /**
+     * Get file part record count.
+     *
+     * @return record count, or {@link #RECORD_COUNT_UNKNOWN} (-1) if the target HPCC cluster (pre 10.6) did not report it
+     */
+    public long getRecordCount()
+    {
+        return this.recordCount;
     }
 
     /**
@@ -574,7 +626,7 @@ public class DataPartition implements Serializable
 
                 DataPartition new_dp = new DataPartition(clusterremapper.reviseIPs(dfuparts[i].getCopies()), copyPaths, dfuparts[i].getPartIndex(),
                         dfuparts.length, clusterremapper.revisePort(null), clusterremapper.getUsesSSLConnection(null), filter, fileAccessBlob,
-                        fileType,fileName);
+                        fileType,fileName, dfuparts[i].getRecordCount());
                 new_dp.isTLK = dfuparts[i].isTopLevelKey();
 
                 rslt[i] = new_dp;

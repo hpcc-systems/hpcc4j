@@ -678,6 +678,37 @@ public class DFSReadWriteTest extends BaseRemoteTest
         assertNull("Meta should be null for nonexistent file",meta);
     }
 
+    @Test
+    public void dataPartitionRecordCountTest() throws Exception
+    {
+        Version remoteVersion = wsclient.getWsDFUClient().getTargetHPCCBuildVersion();
+
+        HPCCFile file = new HPCCFile(datasets[0], connString, hpccUser, hpccPass);
+        DataPartition[] fileParts = file.getFileParts();
+        assertNotNull("File parts were null", fileParts);
+        assertTrue("Expected at least one file part", fileParts.length > 0);
+
+        if (remoteVersion.isEqualOrNewerThan(new Version(10, 6, 0)))
+        {
+            long total = 0;
+            for (DataPartition part : fileParts)
+            {
+                total += part.getRecordCount();
+            }
+            assertTrue("Expected non-zero total record count across partitions, got " + total, total > 0);
+            assertEquals("Partition record counts should sum to file record count", expectedCounts[0], total);
+        }
+        else
+        {
+            for (DataPartition part : fileParts)
+            {
+                assertEquals("Expected unknown record count for HPCC version " + remoteVersion,
+                        DataPartition.RECORD_COUNT_UNKNOWN, part.getRecordCount());
+            }
+        }
+    }
+
+
     private static final String       ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
     private static final SecureRandom RANDOM   = new SecureRandom();
 

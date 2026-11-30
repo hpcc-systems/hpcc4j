@@ -33,7 +33,14 @@ enum FilePartKind
  */
 public class DFUFilePartWrapper
 {
+    /**
+     * Record count value used when the target HPCC cluster did not report a record count for the file part.
+     * Per-part record counts are only reported by HPCC 10.6+.
+     */
+    public static final long     RECORD_COUNT_UNKNOWN = -1;
+
     private Integer              partIndex;
+    private Long                 recordCount;
     private DFUFileCopyWrapper[] wrappedDFUFileCopies;
     private boolean				 topLevelKey = false;
 
@@ -58,6 +65,7 @@ public class DFUFilePartWrapper
     public DFUFilePartWrapper(DFUFilePart dfuFilePart, Hashtable<Integer, String> availableLocations)
     {
         partIndex = dfuFilePart.getPartIndex();
+        recordCount = dfuFilePart.isRecordCountSpecified() ? dfuFilePart.getRecordCount() : RECORD_COUNT_UNKNOWN;
         topLevelKey = dfuFilePart.getTopLevelKey();
         DFUFileCopy[] dfufilecopies = dfuFilePart.getCopies().getDFUFileCopy();
         wrappedDFUFileCopies = new DFUFileCopyWrapper[dfufilecopies.length];
@@ -87,6 +95,18 @@ public class DFUFilePartWrapper
     {
 
         return partIndex;
+    }
+
+    /**
+     * Gets the record count.
+     *
+     * @return the record count, or {@link #RECORD_COUNT_UNKNOWN} if the target HPCC cluster (pre 10.6) did not report it
+     * @throws java.lang.Exception
+     *             the exception
+     */
+    public Long getRecordCount() throws Exception
+    {
+        return recordCount;
     }
 
     /**
